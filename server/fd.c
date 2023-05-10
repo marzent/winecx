@@ -1970,6 +1970,18 @@ struct fd *open_fd( struct fd *root, const char *name, struct unicode_str nt_nam
             break;
         }
     }
+    /* POSIX requires that open(2) throws EOPNOTSUPP when `path` is a Unix
+     * socket. *BSD throws EOPNOTSUPP in this case and the additional case of
+     * O_SHLOCK or O_EXLOCK being passed when `path` resides on a filesystem
+     * without lock support.
+     *
+     * Contrary to POSIX, Linux returns ENXIO in this case, so we also check
+     * that error code here. */
+    if (errno == EOPNOTSUPP || errno == ENXIO)
+    {
+        if (!stat(name, &st) && S_ISSOCK(st.st_mode) && (options & FILE_DELETE_ON_CLOSE))
+            goto skip_open_fail;
+    }
 
     if (fd->unix_fd == -1)
     {
@@ -1981,13 +1993,16 @@ struct fd *open_fd( struct fd *root, const char *name, struct unicode_str nt_nam
         goto error;
     }
 
+skip_open_fail:
     fd->nt_name = dup_nt_name( root, nt_name, &fd->nt_namelen );
     fd->unix_name = NULL;
-    fstat( fd->unix_fd, &st );
+    if (fd->unix_fd != -1)
+        fstat( fd->unix_fd, &st );
+
     *mode = st.st_mode;
 
-    /* only bother with an inode for normal files and directories */
-    if (S_ISREG(st.st_mode) || S_ISDIR(st.st_mode))
+    /* only bother with an inode for normal files, directories, and socket files */
+    if (S_ISREG(st.st_mode) || S_ISDIR(st.st_mode) || S_ISSOCK(st.st_mode))
     {
         unsigned int err;
         struct inode *inode = get_inode( st.st_dev, st.st_ino, fd->unix_fd );
