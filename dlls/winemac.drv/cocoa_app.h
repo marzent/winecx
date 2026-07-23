@@ -82,7 +82,6 @@ enum {
     NSTimer*    cursorTimer;
     NSCursor*   cursor;
     BOOL        cursorIsCurrent;
-    BOOL        cursorHidden;
     BOOL        clientWantsCursorHidden;
 
     NSTimeInterval lastSetCursorPositionTime;
