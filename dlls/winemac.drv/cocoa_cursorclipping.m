@@ -40,7 +40,7 @@
  * but is generally far simpler. It is described and implemented in
  * the WineConfinementClipCursorHandler class.
  *
- * On macOS 10.13+, WineConfinementClipCursorHandler is the default.
+ * WineConfinementClipCursorHandler is the default.
  * The Mac driver registry key UseConfinementCursorClipping can be set
  * to "n" to use the event tap implementation.
  */
@@ -392,15 +392,12 @@ static void scale_rect_for_retina_mode(BOOL mode, CGRect *cursorClipRect)
 /* Clipping via mouse confinement rects:
  *
  * The undocumented -[NSWindow setMouseConfinementRect:] method is almost
- * perfect for our needs. It has two main drawbacks compared to the CGEventTap
- * approach:
- * 1. It requires macOS 10.13+
- * 2. A mouse confinement rect is tied to a region of a particular window. If
- *    an app calls ClipCursor with a rect that is outside the bounds of a
- *    window, the best we can do is intersect that rect with the window's bounds
- *    and clip to the result. If no windows are visible in the app, we can't do
- *    any clipping. Switching between windows in the same app while clipping is
- *    active is likewise impossible.
+ * perfect for our needs. Its main drawback compared to the CGEventTap approach
+ * is that a mouse confinement rect is tied to a particular window. If an app
+ * calls ClipCursor with a rect outside the window's bounds, the best we can do
+ * is intersect that rect with the window's bounds and clip to the result. If no
+ * windows are visible in the app, we can't do any clipping. Switching between
+ * windows in the same app while clipping is active is likewise impossible.
  *
  * But it has two major benefits:
  * 1. The code is far simpler.
@@ -428,11 +425,6 @@ static void scale_rect_for_retina_mode(BOOL mode, CGRect *cursorClipRect)
 @implementation WineConfinementClipCursorHandler
 
 @synthesize clippingCursor, cursorClipRect;
-
-    + (BOOL) isAvailable
-    {
-        return [NSWindow instancesRespondToSelector:@selector(setMouseConfinementRect:)];
-    }
 
     /* Returns the region of the given rect that intersects with the given
      * window. The rect should be in screen coordinates. The result will be in

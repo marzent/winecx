@@ -67,7 +67,4 @@
     NSInteger clippingWindowNumber;
 }
 
-    /* Returns true if the API in use by this handler is available. */
-    + (BOOL) isAvailable;
-
 @end

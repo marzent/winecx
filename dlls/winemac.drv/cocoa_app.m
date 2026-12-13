@@ -1178,7 +1178,7 @@ static NSString* WineLocalizedString(unsigned int stringID)
     - (BOOL) startClippingCursor:(CGRect)rect
     {
         if (!clipCursorHandler) {
-            if (use_confinement_cursor_clipping && [WineConfinementClipCursorHandler isAvailable])
+            if (use_confinement_cursor_clipping)
                 clipCursorHandler = [[WineConfinementClipCursorHandler alloc] init];
             else
                 clipCursorHandler = [[WineEventTapClipCursorHandler alloc] init];
