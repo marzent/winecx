@@ -666,17 +666,17 @@ BOOL macdrv_ClipCursor(const RECT *clip, BOOL reset)
  */
 BOOL macdrv_GetCursorPos(LPPOINT pos)
 {
+    CGEventRef event;
     CGPoint pt;
-    BOOL ret;
 
-    ret = macdrv_get_cursor_position(&pt);
-    if (ret)
-    {
-        TRACE("pointer at (%g,%g) server pos %d,%d\n", pt.x, pt.y, pos->x, pos->y);
-        pos->x = floor(pt.x);
-        pos->y = floor(pt.y);
-    }
-    return ret;
+    if (!(event = CGEventCreate(NULL))) return FALSE;
+    pt = cgpoint_win_from_mac(CGEventGetLocation(event));
+    CFRelease(event);
+
+    TRACE("pointer at (%g,%g) server pos %d,%d\n", pt.x, pt.y, pos->x, pos->y);
+    pos->x = floor(pt.x);
+    pos->y = floor(pt.y);
+    return TRUE;
 }
 
 
