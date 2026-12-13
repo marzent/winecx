@@ -1305,16 +1305,26 @@ static NSString* WineLocalizedString(unsigned int stringID)
             targetWindow = (WineWindow*)[anEvent window];
         else
         {
+            CGEventRef cgevent = [anEvent CGEvent];
+            CGPoint cgpoint = CGEventGetLocation(cgevent);
+            NSPoint point = [self flippedMouseLocation:NSPointFromCGPoint(cgpoint)];
+            NSInteger windowUnderNumber = 0;
+
             /* Because of the way -[NSWindow setAcceptsMouseMovedEvents:] works, the
                event indicates its window is the main window, even if the cursor is
                over a different window.  Find the actual WineWindow that is under the
-               cursor and post the event as being for that window. */
-            CGPoint cgpoint = CGEventGetLocation([anEvent CGEvent]);
-            NSPoint point = [self flippedMouseLocation:NSPointFromCGPoint(cgpoint)];
-            NSInteger windowUnderNumber;
+               cursor and post the event as being for that window.  Only the clipping
+               event tap can change the location after Quartz hit testing. */
+            if (use_confinement_cursor_clipping || !self.clippingCursor)
+            {
+                windowUnderNumber = CGEventGetIntegerValueField(cgevent,
+                                        kCGMouseEventWindowUnderMousePointerThatCanHandleThisEvent);
+                if (windowUnderNumber <= 0)
+                    windowUnderNumber = CGEventGetIntegerValueField(cgevent, kCGMouseEventWindowUnderMousePointer);
+            }
+            if (windowUnderNumber <= 0)
+                windowUnderNumber = [NSWindow windowNumberAtPoint:point belowWindowWithWindowNumber:0];
 
-            windowUnderNumber = [NSWindow windowNumberAtPoint:point
-                                  belowWindowWithWindowNumber:0];
             targetWindow = (WineWindow*)[NSApp windowWithWindowNumber:windowUnderNumber];
             if (!NSMouseInRect(point, [targetWindow contentRectForFrameRect:[targetWindow frame]], NO))
                 targetWindow = nil;
