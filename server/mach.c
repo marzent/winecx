@@ -201,7 +201,9 @@ static int receive_mach_port( struct process *process )
     if (msg.header.msgh_size != offsetof(typeof(msg), trailer)) return 0;
     if (!MACH_PORT_VALID(port = msg.header.msgh_remote_port)) return 0;
 
-    if (!(thread = get_thread_from_id( msg.tid )) || thread->process != process || thread->state == TERMINATED)
+    /* All clients share server_mach_port. Another process's ports can arrive
+     * before its request, so queue them on the sending thread. */
+    if (!(thread = get_thread_from_id( msg.tid )) || thread->state == TERMINATED)
     {
         if (debug_level) fprintf( stderr, "%04x: *port* %d <- %d bad thread id\n", msg.tid, msg.handle, port );
         mach_port_deallocate( mach_task_self(), port );
@@ -234,6 +236,7 @@ mach_port_t thread_get_inflight_mach_port( struct thread *thread, mach_port_t cl
         {
             mach_port_t ret = port->server;
             clear_inflight_port( port );
+            clear_error();
             return ret;
         }
     } while (!receive_mach_port( thread->process ));  /* in case it is still in the socket buffer */
